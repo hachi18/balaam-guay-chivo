@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Balaam, el ¡Guay Chivo!</title>
+<meta name="claude:search" content="Sitio promocional de una historia de animación 3D: Balaam, un chivo tímido que la gente confunde con un monstruo. Al recorrerlo, una luz revela al personaje y escenas nocturnas con capas en movimiento muestran el mundo, los personajes, el tráiler, el póster y el pitch bible. Estilo de cuento oscuro, cálido y nocturno, como un libro antiguo iluminado con antorcha.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alice&family=IM+Fell+English+SC&display=swap">
+<style>
+/* VOICE: leyenda yucateca contada a la luz de una antorcha; tierna, misteriosa, nunca cruel.
+   IDEA: una noche en Mérida que se recorre con una luz en la mano: lo que da miedo en sombra se vuelve amable al iluminarlo.
+   PICTURE: Balaam recortado sobre escenas en capas (fondo, niebla, personaje, partículas) que se separan con scroll y mouse.
+   COLOUR and TYPE: noche café-negro, crema #fff1d9 para todo el texto, ámbar de antorcha y rojo de ojos como acentos; IM Fell English SC en títulos, Alice en texto.
+   LAYOUT: escenas a pantalla completa fijadas mientras se hace scroll; sin cajas ni tarjetas. */
+:root{color-scheme:dark;--noche:#120a07;--negro:#060302;--crema:#fff1d9;--ambar:#ffb15c;--rojo:#8a2327;--ojo:#ff3b30;--papel:#ead9b4;--tinta:#33200f;--t:'IM Fell English SC',Georgia,serif;--x:'Alice',Georgia,serif}
+*{box-sizing:border-box;margin:0;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:60px}
+body{font:18px/1.65 var(--x);background:var(--noche);color:var(--crema);overflow-x:clip}
+img{display:block;max-width:100%}
+h1,h2,h3,.t{font-family:var(--t);font-weight:400;line-height:1.05;color:var(--crema);text-wrap:balance}
+h2{font-size:clamp(44px,7vw,104px)}
+h3{font-size:clamp(30px,3.4vw,46px)}
+.eye{font-family:var(--t);font-size:19px;letter-spacing:.06em;opacity:.85;margin-bottom:10px}
+.eye::before{content:"✦ ";color:var(--ambar)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(5vw,20px);position:relative}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:3px solid var(--ambar);outline-offset:4px}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;background:var(--rojo);color:var(--crema);padding:10px 28px;border:1px solid #d9a05a;border-radius:40px;font:21px var(--t);letter-spacing:.04em;text-decoration:none;cursor:pointer;transition:background .25s,transform .25s,box-shadow .25s;box-shadow:0 0 0 0 rgba(255,177,92,0)}
+.btn:hover{background:#a22a2f;box-shadow:0 0 34px rgba(255,140,60,.45)}
+.btn.alt{background:transparent}
+.btn[aria-disabled=true]{opacity:.55;cursor:default;box-shadow:none}
+.tear{position:absolute;left:0;right:0;height:72px;z-index:20;pointer-events:none;filter:drop-shadow(0 -8px 10px rgba(0,0,0,.55))}
+.tear svg{display:block;width:100%;height:100%}
+.tear.top{top:-71px}
+.tear.bot{bottom:-71px;transform:scaleY(-1)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ capas fijas: grano, brasas, viñeta ============ -->
+<style>
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40;mix-blend-mode:screen}
+.grain{position:fixed;inset:-50%;pointer-events:none;z-index:41;opacity:.13;mix-blend-mode:overlay;animation:gr 1s steps(4) infinite;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+@keyframes gr{25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-1%,-1%)}}
+.vfx{position:fixed;inset:0;pointer-events:none;z-index:39;background:radial-gradient(ellipse at 50% 45%,transparent 50%,rgba(6,3,2,.6) 100%)}
+#prog{position:fixed;top:0;left:0;height:3px;width:100%;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,var(--rojo),var(--ambar));z-index:60}
+</style>
+<div id="prog" aria-hidden="true"></div>
+<canvas id="fx" aria-hidden="true"></canvas><div class="grain" aria-hidden="true"></div><div class="vfx" aria-hidden="true"></div>
+
+<!-- ============ entrada ============ -->
+<style>
+#intro{position:fixed;inset:0;z-index:100;background:var(--negro);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px;transition:opacity 1s,visibility 0s 1s}
+#intro.out{opacity:0;visibility:hidden}
+#intro .t{font-size:clamp(44px,8vw,96px);animation:lat 1.6s ease-in-out infinite alternate}
+#intro p:not(.t){font-family:var(--t);font-size:20px;opacity:.8}
+#intro .row{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin-top:26px}
+#intro .ojos{display:flex;gap:34px;margin-bottom:24px}
+#intro .ojos i{width:14px;height:14px;border-radius:50%;background:var(--ojo);box-shadow:0 0 22px 8px rgba(255,40,30,.6);animation:parp 4s infinite}
+@keyframes lat{from{opacity:.45}to{opacity:1}}
+@keyframes parp{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+</style>
+<div id="intro" role="dialog" aria-modal="true" aria-labelledby="introT">
+ <p class="t" id="introT">Mérida, 1820</p>
+ <p>Cae la noche. Lleva tu luz.</p>
+ <div class="row"><button class="btn" id="enSil" type="button">Entrar</button></div>
+</div>
+
+<!-- ============ navegación ============ -->
+<style>
+nav{position:fixed;top:3px;left:0;right:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px max(3vw,14px);background:linear-gradient(rgba(18,10,7,.92),rgba(18,10,7,.55) 70%,transparent);transition:transform .4s}
+nav.hide{transform:translateY(-110%)}
+nav a.logo{font:24px var(--t);color:var(--crema);text-decoration:none;white-space:nowrap}
+nav ul li{flex:none}
+nav ul{display:flex;gap:2px 20px;list-style:none;padding:0;overflow-x:auto;scrollbar-width:none;align-items:center}
+nav ul a{color:var(--crema);text-decoration:none;font:19px var(--t);white-space:nowrap;padding:8px 0;display:block;position:relative;opacity:.8;transition:opacity .2s}
+nav ul a:hover,nav ul a.on{opacity:1}
+nav ul a::after{content:"";position:absolute;left:0;right:0;bottom:4px;height:2px;background:var(--ambar);transform:scaleX(0);transition:transform .3s}
+nav ul a.on::after,nav ul a:hover::after{transform:scaleX(1)}
+@media (max-width:760px){nav a.logo{display:none}nav{justify-content:flex-start}nav ul a{font-size:17px}}
+</style>
+<nav id="nav" aria-label="Principal">
+ <a class="logo" href="#portada">¡Guay Chivo!</a>
+ <ul>
+  <li><a href="#trailer">Tráiler</a></li><li><a href="#historia">Historia</a></li><li><a href="#personajes">Personajes</a></li><li><a href="#mundo">Mundo</a></li><li><a href="#poster">Póster</a></li><li><a href="#pitch">Pitch bible</a></li><li><a href="#proceso">Proceso</a></li><li><a href="#creditos">Créditos</a></li>
+ </ul>
+</nav>
+
+<!-- ============ PORTADA ============ -->
+<style>
+.hero{position:relative;height:100svh;min-height:600px;overflow:hidden;background:var(--negro);touch-action:pan-y}
+.hero .esc2{position:absolute;inset:-4%;transform:translate3d(calc(var(--mx,0)*-16px),calc(var(--my,0)*-10px + var(--sy,0)*.35px),0) scale(calc(1.04 + var(--sy,0)*.0002))}
+.hero .esc2 img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 30%}
+.hero .luz{-webkit-mask-image:radial-gradient(circle var(--r,0px) at var(--lx,50%) var(--ly,40%),#000 30%,rgba(0,0,0,.6) 55%,transparent 100%);mask-image:radial-gradient(circle var(--r,0px) at var(--lx,50%) var(--ly,40%),#000 30%,rgba(0,0,0,.6) 55%,transparent 100%)}
+.hero .velo{position:absolute;inset:0;background:linear-gradient(rgba(6,3,2,.55),transparent 22%,transparent 50%,rgba(6,3,2,.92) 88%);pointer-events:none}
+.fog{position:absolute;left:-25%;width:150%;height:40%;background:radial-gradient(ellipse at center,rgba(220,200,160,.22),transparent 62%);filter:blur(26px);animation:fog 24s ease-in-out infinite alternate;pointer-events:none}
+@keyframes fog{from{transform:translateX(-8%)}to{transform:translateX(8%)}}
+.hero .ff{bottom:-14%;animation-duration:17s;animation-direction:alternate-reverse}
+.halo{position:absolute;width:560px;height:560px;margin:-280px 0 0 -280px;border-radius:50%;background:radial-gradient(circle,rgba(255,190,110,.22),rgba(255,120,40,.06) 45%,transparent 70%);mix-blend-mode:screen;pointer-events:none;left:0;top:0}
+.hero .titulo{position:absolute;left:0;right:0;bottom:7svh;text-align:center;padding:0 20px;transform:translate3d(calc(var(--mx,0)*8px),calc(var(--sy,0)*-.15px),0)}
+.hero h1{font-size:clamp(44px,7.4vw,118px);text-shadow:0 4px 30px #000,0 0 60px #000}
+.hero h1 span{display:inline-block;animation:sube 1.1s cubic-bezier(.2,.8,.2,1) both}
+.hero .lema{font:clamp(22px,2.6vw,36px) var(--t);margin-top:10px;text-shadow:0 2px 20px #000,0 0 30px #000;animation:sube 1s 1.4s both}
+@keyframes sube{from{opacity:0;transform:translateY(40%)}to{opacity:1;transform:none}}
+.hint{position:absolute;top:84px;left:0;right:0;text-align:center;font:19px var(--t);animation:lat 1.6s ease-in-out infinite alternate;transition:opacity .6s;text-shadow:0 2px 12px #000}
+.baja{position:absolute;bottom:2svh;left:50%;width:2px;height:34px;background:linear-gradient(var(--ambar),transparent);animation:baja 1.8s ease-in-out infinite}
+@keyframes baja{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+@media (max-width:700px){.hero .esc2 img{object-position:50% 30%}.hero .titulo{bottom:9svh}}
+</style>
+<header class="hero" id="portada">
+ <div class="esc2" id="esc2">
+  <img src="balaam-sombra.jpg" alt="Balaam a oscuras: una silueta con cuernos enormes y ojos rojos brillantes">
+  <img class="luz" src="balaam-luz.jpg" alt="A la luz, Balaam es un chivo de pelaje café con ojos llorosos y enrojecidos" aria-hidden="true">
+ </div>
+ <div class="halo" id="halo" aria-hidden="true"></div>
+ <div class="velo" aria-hidden="true"></div>
+ <div class="fog ff" aria-hidden="true"></div>
+ <p class="hint" id="hint">Mueve la luz para ver su verdadero rostro</p>
+ <div class="titulo"><h1 id="h1">Balaam, el ¡Guay Chivo!</h1><p class="lema">Ninguna leyenda nace siendo monstruo.</p></div>
+ <div class="baja" aria-hidden="true"></div>
+</header>
+
+<!-- ============ banda ============ -->
+<style>
+.band{position:relative;z-index:7;background:var(--rojo);overflow:hidden;white-space:nowrap;padding:14px 0;transform:rotate(-1.4deg);margin:-26px -3% 0;box-shadow:0 10px 40px rgba(0,0,0,.6);border-block:2px solid #4a1013}
+.band div{display:inline-block;font:30px var(--t);animation:mq 34s linear infinite}
+@keyframes mq{to{transform:translateX(-50%)}}
+</style>
+<div class="band" aria-hidden="true"><div>Mérida, 1820 ✦ Ninguna leyenda nace siendo monstruo ✦ Si cae la noche… no mires atrás ✦ Una sombra con ojos rojos ✦ Mérida, 1820 ✦ Ninguna leyenda nace siendo monstruo ✦ Si cae la noche… no mires atrás ✦ Una sombra con ojos rojos ✦ </div></div>
+
+<!-- ============ TRÁILER ============ -->
+<style>
+#trailer{position:relative;overflow:hidden;padding:150px 0 140px}
+#trailer .bgp{position:absolute;inset:-15% 0;transform:translate3d(0,var(--ty,0px),0) scale(var(--ts,1.05))}
+#trailer .bgp img{width:100%;height:100%;object-fit:cover;filter:sepia(.4) brightness(.55)}
+#trailer::after{content:"";position:absolute;inset:0;background:linear-gradient(var(--noche),rgba(18,10,7,.25) 40%,rgba(18,10,7,.9));pointer-events:none}
+#trailer .wrap{z-index:2;text-align:center}
+.pantalla{position:relative;margin:34px auto 0;max-width:1060px;aspect-ratio:16/9;background:#000;border-radius:6px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,177,92,.5),0 30px 120px rgba(138,35,39,.55),0 0 200px rgba(255,140,60,.15);transform:perspective(1400px) rotateX(var(--rx,8deg)) scale(var(--vs,.92));transition:transform .2s linear}
+.pantalla video{width:100%;height:100%;display:block;background:#000}
+.prox{position:absolute;inset:0;background:linear-gradient(rgba(6,3,2,.35),rgba(6,3,2,.75)),url(balaam-sombra.jpg) center/cover;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px}
+.prox .ojos{display:flex;gap:40px;margin-bottom:8px}
+.prox .ojos i{width:16px;height:16px;border-radius:50%;background:var(--ojo);box-shadow:0 0 26px 10px rgba(255,40,30,.55);animation:parp 3.5s infinite}
+.prox .t{font-size:clamp(30px,4vw,52px)}
+.prox p{opacity:.8}
+.play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(0,0,0,.1),rgba(0,0,0,.55));border:0;cursor:pointer;color:var(--crema);font:24px var(--t);flex-direction:column;gap:14px}
+.play b{width:96px;height:96px;border-radius:50%;background:var(--rojo);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 10px rgba(138,35,39,.3),0 0 60px rgba(255,80,40,.5);transition:transform .3s}
+.play:hover b{transform:scale(1.08)}
+.play b::after{content:"";border-left:26px solid var(--crema);border-block:16px solid transparent;margin-left:8px}
+#trailer .nota{margin-top:26px;font-size:17px;opacity:.75}
+</style>
+<section id="trailer" aria-labelledby="trT">
+ <div class="bgp" id="tbg" aria-hidden="true"><img src="bg-cenote-luna.jpg" alt=""></div>
+ <div class="wrap">
+  <p class="eye">Tráiler oficial</p>
+  <h2 id="trT">Si cae la noche… no mires atrás</h2>
+  <!-- TRÁILER (elige una opción):
+       A) YouTube: pega el ID del video (lo que va después de v= en el enlace) en data-youtube, por ejemplo data-youtube="dQw4w9WgXcQ"
+       B) Archivo: copia el MP4 a la carpeta "video" y escribe data-video="video/trailer.mp4" -->
+  <div class="pantalla" id="pantalla" data-youtube="COvgshobPBY" data-video="" data-poster="balaam-sombra.jpg">
+   <div class="prox"><p class="t">Cargando tráiler…</p></div>
+  </div>
+  <p class="nota">Gancho, desarrollo y clímax: la noche en que la leyenda cambió.</p>
+ </div>
+</section>
+
+<!-- ============ HISTORIA ============ -->
+<style>
+#historia{position:relative;padding:130px 0 90px;background:radial-gradient(ellipse 50% 40% at 12% 35%,rgba(150,80,25,.2),transparent),radial-gradient(ellipse 45% 35% at 92% 62%,rgba(120,60,15,.22),transparent),#1a100a}
+.lee{font:clamp(30px,4.2vw,58px)/1.16 var(--t);max-width:1020px;margin-bottom:90px}
+.lee span{opacity:.16;transition:opacity .35s}.lee span.on{opacity:1}
+.datos{display:flex;flex-wrap:wrap;justify-content:space-between;gap:30px 40px;margin-bottom:40px}
+.datos div{flex:1 1 200px}
+.datos small{display:block;font:19px var(--t);opacity:.75}
+.datos b{display:block;font:400 clamp(38px,4.4vw,60px)/1.05 var(--t);color:var(--ambar)}
+.datos b em{font-style:normal;color:var(--crema);font-size:.5em;display:block}
+/* actos: escena fijada */
+#actos{position:relative;height:340vh}
+#actos .pin{position:sticky;top:0;height:100vh;overflow:hidden;background:#000}
+.acto{position:absolute;inset:0;clip-path:inset(calc((1 - var(--v,0))*100%) 0 0 0)}
+.acto:first-child{--v:1}
+.acto img{max-width:none;position:absolute;inset:-6%;width:112%;height:112%;object-fit:cover;filter:sepia(.45) brightness(.55) contrast(1.1);transform:scale(calc(1.15 - var(--k,0)*.15)) translate3d(calc(var(--mx,0)*-14px),calc(var(--k,0)*-30px),0)}
+.acto::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,5,3,.9) 0,rgba(10,5,3,.55) 45%,transparent 75%),linear-gradient(transparent 60%,rgba(10,5,3,.8))}
+.acto .tx{opacity:var(--o,1);position:absolute;z-index:2;left:max(6vw,20px);top:50%;width:min(560px,86vw);transform:translate3d(0,calc(-50% + (1 - var(--v,0))*80px),0)}
+.acto .num{font:clamp(110px,15vw,220px)/.8 var(--t);color:var(--ambar);text-shadow:0 0 60px rgba(255,140,60,.4);margin-bottom:10px}
+.acto h3{font-size:clamp(40px,5vw,70px);margin-bottom:12px}
+.acto p{font-size:21px;text-shadow:0 2px 14px #000}
+.pasos{position:absolute;right:max(4vw,16px);top:50%;transform:translateY(-50%);z-index:3;display:flex;flex-direction:column;gap:18px;font:22px var(--t)}
+.pasos span{opacity:.35;transition:opacity .3s,transform .3s}.pasos span.on{opacity:1;color:var(--ambar);transform:translateX(-8px)}
+/* rumores */
+#rumores{padding:130px 0 150px;background:#1a100a;position:relative}
+.notas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:40px 34px;margin-top:40px}
+.nota-p{position:relative;height:auto;aspect-ratio:1.44;min-height:230px;perspective:1100px;background:none;border:0;padding:0;cursor:pointer;font:inherit;color:inherit;text-align:left;transform:rotate(var(--rot));transition:transform .35s}
+.nota-p:hover{transform:rotate(0) translateY(-8px)}
+.nota-p .f{position:absolute;inset:0;padding:40px 38px 30px;backface-visibility:hidden;transition:transform .8s cubic-bezier(.3,.7,.2,1);display:flex;flex-direction:column;gap:10px;justify-content:center;font-size:21px;line-height:1.4;filter:drop-shadow(0 18px 24px rgba(0,0,0,.55))}
+.nota-p .fr{background:url(papel.webp) center/100% 100% no-repeat;color:var(--tinta)}
+.nota-p .bk{background:url(papel.webp) center/100% 100% no-repeat;color:#5a1414;transform:rotateY(180deg)}
+.nota-p .bk b{color:var(--rojo)}
+.nota-p b{font:400 22px var(--t)}
+.nota-p small{font-size:16px;opacity:.75}
+.nota-p::before{content:"";position:absolute;z-index:3;top:4px;left:50%;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:radial-gradient(circle at 35% 32%,#ff9a8a,#b3262a 45%,#5a0e10);box-shadow:0 6px 6px rgba(0,0,0,.55),inset 0 -2px 3px rgba(0,0,0,.4)}
+.nota-p::after{content:"";position:absolute;z-index:2;top:20px;left:50%;width:3px;height:10px;margin-left:2px;background:rgba(0,0,0,.35);filter:blur(1px);transform:rotate(25deg)}
+.nota-p[aria-pressed=true] .fr{transform:rotateY(-180deg)}.nota-p[aria-pressed=true] .bk{transform:rotateY(0)}
+</style>
+<section id="historia" aria-labelledby="hiT">
+ <div class="tear bot" data-c="#1a100a" aria-hidden="true"></div>
+ <div class="tear top" data-c="#1a100a" aria-hidden="true"></div>
+ <div class="wrap">
+  <p class="eye" id="hiT">La historia</p>
+  <p class="lee" id="lee">Quienes caminan de noche en Mérida juran haber visto una sombra enorme con ojos rojos. Huyen y dejan caer sus cosas. El supuesto monstruo las recoge para devolverlas.</p>
+  <div class="datos">
+   <div><small>Época</small><b><span class="cnt" data-to="1820">1820</span></b></div>
+   <div><small>Lugar</small><b>Mérida<em>Yucatán</em></b></div>
+   <div><small>Recompensa por él</small><b>$<span class="cnt" data-to="200">200</span><em>pesos fuertes de plata</em></b></div>
+   <div><small>Proporción</small><b><span class="cnt" data-to="6">6</span><em>cabezas de alto</em></b></div>
+  </div>
+ </div>
+</section>
+<section id="actos" aria-label="La historia en tres actos">
+ <div class="pin" id="actPin">
+  <article class="acto"><img src="bg-callejon.jpg" alt="Callejón nocturno de Mérida con muros de cal y neblina"><div class="tx"><p class="num" aria-hidden="true">I</p><h3>Planteamiento</h3><p>Balaam, un tímido híbrido de humano y chivo, vive a las afueras del pueblo y recoge cada objeto que la gente tira al huir de él.</p></div></article>
+  <article class="acto"><img src="balaam-sombra.jpg" alt="Balaam a contraluz: silueta oscura con ojos rojos" style="object-position:50% 30%"><div class="tx"><p class="num" aria-hidden="true">II</p><h3>Conflicto</h3><p>Paal, un niño tejedor, no huye. Pero la sonrisa de Balaam en la oscuridad lo asusta: retrocede y cae a un cenote seco, mientras la turba se acerca con antorchas.</p></div></article>
+  <article class="acto"><img src="bg-cenote-luna.jpg" alt="Vista desde el fondo del cenote hacia la luna llena"><div class="tx"><p class="num" aria-hidden="true">III</p><h3>Resolución</h3><p>Balaam lo ayuda a salir. Paal se interpone y muestra la verdad: los ojos rojos eran alergia al polen y la sombra, un montón de objetos perdidos.</p></div></article>
+  <div class="pasos" aria-hidden="true"><span>I</span><span>II</span><span>III</span></div>
+ </div>
+</section>
+<section id="rumores" aria-labelledby="ruT">
+ <div class="tear bot" data-c="#1a100a" aria-hidden="true"></div>
+ <div class="tear top" data-c="#1a100a" aria-hidden="true"></div>
+ <div class="wrap">
+  <p class="eye">Lo que dice el pueblo</p>
+  <h2 id="ruT" style="font-size:clamp(38px,5vw,68px)">Toca cada rumor y descubre la verdad</h2>
+  <div class="notas">
+   <button class="nota-p" type="button" aria-pressed="false" style="--rot:-3deg"><span class="f fr"><b>Rumor</b>«Una sombra enorme con ojos rojos me persiguió».<small>Toca para ver la verdad</small></span><span class="f bk"><b>La verdad</b>Era polen en los ojos de Balaam y la luz de un farol a su espalda.</span></button>
+   <button class="nota-p" type="button" aria-pressed="false" style="--rot:2deg"><span class="f fr"><b>Rumor</b>«Se lleva todo lo que uno deja caer».<small>Toca para ver la verdad</small></span><span class="f bk"><b>La verdad</b>Lo recoge con cuidado para devolverlo a su dueño.</span></button>
+   <button class="nota-p" type="button" aria-pressed="false" style="--rot:-1.5deg"><span class="f fr"><b>Rumor</b>«Sonríe en la oscuridad. Es el demonio».<small>Toca para ver la verdad</small></span><span class="f bk"><b>La verdad</b>Sonríe porque está nervioso. Es tímido y no sabe qué más hacer.</span></button>
+  </div>
+ </div>
+</section>
+
+<!-- ============ PERSONAJES: Balaam ============ -->
+<style>
+#personajes{position:relative;height:280vh;background:var(--negro)}
+#personajes .pin{position:sticky;top:0;height:100vh;overflow:hidden;display:flex;align-items:center;padding:0 max(6vw,20px)}
+#personajes .esc3{position:absolute;top:0;bottom:0;right:0;width:78%;transform:translate3d(calc(var(--mx,0)*-12px),0,0) scale(calc(1.08 - var(--p,0)*.08));-webkit-mask-image:linear-gradient(90deg,transparent,#000 30%);mask-image:linear-gradient(90deg,transparent,#000 30%)}
+#personajes .esc3 img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 30%}
+#personajes .esc3 .luz{-webkit-mask-image:radial-gradient(circle var(--r,0px) at 50% 42%,#000 40%,transparent 100%);mask-image:radial-gradient(circle var(--r,0px) at 50% 42%,#000 40%,transparent 100%)}
+#personajes .tx{position:relative;z-index:3;max-width:500px}
+#personajes h2{margin-bottom:16px}
+.dos{position:relative;min-height:5.2em}
+.dos p{position:absolute;inset:0 0 auto;font-size:22px;text-shadow:0 2px 14px #000}
+.dos .a{opacity:calc(1 - var(--q,0));transform:translateY(calc(var(--q,0)*-14px))}
+.dos .b{opacity:var(--q,0);transform:translateY(calc((1 - var(--q,0))*14px))}
+.desc{margin-top:16px;opacity:calc(.4 + var(--p,0)*.6);text-shadow:0 2px 14px #000}
+.paleta{display:flex;gap:18px;margin-top:26px;flex-wrap:wrap}
+.paleta div{display:flex;align-items:center;gap:10px;font-size:16px;opacity:var(--q,0);transform:translateY(calc((1 - var(--q,0))*20px))}
+.paleta i{width:38px;height:38px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,241,217,.4)}
+.lucero{font:18px var(--t);margin-top:28px;opacity:calc(1 - var(--p,0)*3)}
+@media (max-width:820px){#personajes .pin{align-items:flex-start;padding-top:80px}#personajes .esc3{width:100%;-webkit-mask-image:linear-gradient(transparent 25%,#000 55%);mask-image:linear-gradient(transparent 25%,#000 55%)}#personajes .esc3 img{object-position:50% 20%;top:30%;height:70%}.dos p{font-size:19px}.desc{display:none}#personajes h2{font-size:56px}}
+</style>
+<section id="personajes" aria-labelledby="paT">
+ <div class="pin" id="balPin">
+  <div class="esc3" id="esc3">
+   <img src="balaam-sombra.jpg" alt="Balaam a contraluz: silueta con cuernos y ojos rojos">
+   <img class="luz" src="balaam-luz.jpg" alt="Balaam iluminado: un chivo tímido de ojos llorosos" aria-hidden="true">
+  </div>
+  <div class="tx">
+   <p class="eye">El protagonista</p>
+   <h2 id="paT">Balaam</h2>
+   <div class="dos" aria-live="polite"><p class="a">A contraluz, su silueta enorme y sus ojos rojos alimentan el miedo del pueblo.</p><p class="b">De cerca es un chivo tímido y torpe: los ojos rojos eran alergia al polen.</p></div>
+   <p class="desc">Híbrido místico de torso humano y rasgos de chivo. Recolector de objetos perdidos y guardián incomprendido. Tímido, torpe y de buen corazón.</p>
+   <div class="paleta" aria-label="Paleta de color de Balaam"><div><i style="background:#86471d"></i>Café</div><div><i style="background:#c38457"></i>Canela</div><div><i style="background:#f7d3af"></i>Beige</div><div><i style="background:#ff8e86"></i>Rosa</div><div><i style="background:#9d1d1f"></i>Rojo morral</div><div><i style="background:#e16511"></i>Naranja</div></div>
+   <p class="lucero" aria-hidden="true">Sigue bajando para acercar la antorcha ↓</p>
+  </div>
+ </div>
+</section>
+
+<!-- ============ PERSONAJES: secundarios ============ -->
+<style>
+#sombras{position:relative;min-height:100vh;padding-bottom:80px!important;overflow:hidden;background:linear-gradient(var(--negro),#100806 60%,var(--noche));padding:130px 0 0}
+#sombras .bgw{position:absolute;inset:0;overflow:hidden}
+#sombras .bgs{position:absolute;inset:-5%;-webkit-mask-image:linear-gradient(transparent,#000 22%,#000 72%,transparent);mask-image:linear-gradient(transparent,#000 22%,#000 72%,transparent);background:url(bg-callejon.jpg) center 30%/cover;filter:sepia(.6) brightness(.16) blur(2px);transform:translate3d(calc(var(--mx,0)*-10px),0,0) scale(1.08)}
+#sombras .wrap{z-index:3}
+#sombras h2{font-size:clamp(40px,5.6vw,80px)}
+#sombras .sub{max-width:560px;margin-top:10px;opacity:.85}
+.escena{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4vw;margin-top:30px;align-items:end}
+.sil{position:relative;display:flex;flex-direction:column;align-items:center;background:none;border:0;padding:0;cursor:pointer;color:var(--crema);font:inherit;text-align:center}
+.sil .fig2{position:relative;height:min(60vh,600px);display:flex;justify-content:center}
+.sil .fig2::before{content:"";position:absolute;left:50%;top:50%;width:150%;height:110%;translate:-50% -46%;border-radius:50%;background:radial-gradient(ellipse,rgba(255,200,140,.32),rgba(255,140,60,.1) 45%,transparent 70%);filter:blur(10px);transition:opacity .5s;opacity:.75}
+.sil img{position:relative;height:100%;width:auto;max-width:none;transition:filter .5s,transform .5s;filter:drop-shadow(0 0 1px rgba(255,220,180,.55))}
+.sil:hover img,.sil:focus-visible img,.sil[aria-pressed=true] img{filter:drop-shadow(0 0 1.5px rgba(255,241,217,.95)) drop-shadow(0 0 26px rgba(255,177,92,.5));transform:translateY(-8px)}
+.sil:hover .fig2::before,.sil[aria-pressed=true] .fig2::before{opacity:1}
+.sil.paal{transform:translate3d(calc(var(--mx,0)*22px),0,0)}
+.sil.paal .fig2{height:min(48vh,480px)}
+.sil.chepe{transform:translate3d(calc(var(--mx,0)*-10px),0,0)}
+.llama{position:absolute;left:10.8%;top:3%;width:160px;height:160px;margin:-80px 0 0 -80px;border-radius:50%;background:radial-gradient(circle,rgba(255,200,110,.95) 0,rgba(255,120,30,.55) 20%,rgba(255,90,20,.12) 48%,transparent 70%);mix-blend-mode:screen;animation:llama .14s infinite alternate;pointer-events:none}
+@keyframes llama{from{transform:scale(.94);opacity:.85}to{transform:scale(1.06);opacity:1}}
+.exp{display:block;position:relative;z-index:4;margin-top:18px;max-width:340px;pointer-events:none}
+.exp small{font:18px var(--t);opacity:.75;display:block}
+.exp b{display:block;font:400 clamp(34px,3.6vw,52px)/1 var(--t);margin:4px 0 8px}
+.exp span.rev{display:block;font-size:19px;min-height:3em;opacity:.15;transform:translateY(8px);transition:opacity .4s,transform .4s}
+.sil:hover .rev,.sil:focus-visible .rev,.sil[aria-pressed=true] .rev{opacity:1;transform:none}
+.sello{display:inline-block;margin-top:12px;padding:4px 14px;border:2px solid var(--ojo);color:#ff8a7a;font:18px var(--t);transform:rotate(-6deg);border-radius:4px;background:rgba(138,35,39,.25)}
+.fogs{bottom:-14%;z-index:3;pointer-events:none}
+@media (max-width:820px){.escena{gap:14px}.sil .fig2{height:40vh}.sil.paal .fig2{height:32vh}.exp b{font-size:30px}.exp span.rev{font-size:16px;opacity:1;transform:none}.sello{font-size:15px}}
+</style>
+<section id="sombras" aria-labelledby="soT">
+ <div class="tear bot" data-c="#120a07" aria-hidden="true"></div>
+ <div class="tear top" data-c="#060302" aria-hidden="true"></div>
+ <div class="bgw" aria-hidden="true"><div class="bgs"></div></div>
+ <div class="wrap">
+  <p class="eye">Personajes secundarios</p>
+  <h2 id="soT">Otros ojos en la noche</h2>
+  <p class="sub">Sus expedientes siguen sellados. Acerca la luz a cada sombra.</p>
+  <div class="escena">
+   <button class="sil paal" type="button" aria-pressed="false" aria-describedby="xp"><span class="fig2"><img src="paal.png" alt="Silueta de Paal: niño de cabello rizado con camisa y calzón de manta"></span>
+    <span class="exp" id="xp"><small>El aliado</small><b>Paal</b><span class="rev">Un niño tejedor de 9 años. El único que no huyó esa noche.</span><span class="sello">Expediente sellado</span></span></button>
+   <button class="sil chepe" type="button" aria-pressed="false" aria-describedby="xc"><span class="fig2"><img src="chepe.png" alt="Silueta de Don Chepe: hombre con sombrero de palma que alza una antorcha"><i class="llama" aria-hidden="true"></i></span>
+    <span class="exp" id="xc"><small>El antagonista</small><b>Don Chepe</b><span class="rev">La turba ya tiene quien la guíe. No es malvado: tiene miedo de perder a su hijo.</span><span class="sello">Expediente sellado</span></span></button>
+   
+  </div>
+ </div>
+ <div class="fog fogs" aria-hidden="true"></div>
+</section>
+
+<!-- ============ MUNDO ============ -->
+<style>
+#mundo{position:relative;height:380vh;background:var(--negro)}
+#mundo .pin{position:sticky;top:0;height:100vh;overflow:hidden}
+.esc{position:absolute;inset:0}
+.esc img.bgm{max-width:none;position:absolute;inset:-7%;width:114%;height:114%;object-fit:cover;filter:sepia(.4) brightness(.62) contrast(1.08);transform:translate3d(calc(var(--mx,0)*-16px + var(--mp,0)*-3%),calc(var(--my,0)*-8px),0) scale(calc(1.05 + var(--mp,0)*.08))}
+.esc.e2{opacity:var(--s2,0)}
+.lejos{position:absolute;left:44%;bottom:33%;height:17vh;transform:translate3d(calc(var(--mx,0)*-10px + var(--mp,0)*-3vw),0,0);opacity:calc(.9 - var(--s2,0))}
+.lejos img{height:100%;width:auto;max-width:none;filter:brightness(.6)}
+.lejos i{position:absolute;left:10.8%;top:3%;width:70px;height:70px;margin:-35px 0 0 -35px;border-radius:50%;background:radial-gradient(circle,rgba(255,200,110,.95) 0,rgba(255,120,30,.5) 22%,transparent 68%);mix-blend-mode:screen;animation:llama .15s infinite alternate}
+.m-sombra{position:absolute;inset:0;background:radial-gradient(ellipse at 62% 50%,transparent 30%,rgba(6,3,2,.75)),linear-gradient(90deg,rgba(6,3,2,.85),transparent 62%)}
+.m-rojo{position:absolute;inset:0;background:radial-gradient(ellipse at 78% 75%,rgba(255,120,40,.3),transparent 55%);opacity:var(--s2,0);mix-blend-mode:screen}
+.m-bal{position:absolute;right:calc(7vw + var(--mp,0)*-5vw);bottom:-4vh;height:min(100vh,1100px);transform:translate3d(calc(var(--mx,0)*20px),calc(var(--my,0)*6px),0);z-index:2}
+.m-bal img{height:100%;width:auto;max-width:none;filter:brightness(calc(.95 - var(--s2,0)*.2)) drop-shadow(0 0 40px rgba(0,0,0,.8))}
+.m-fog{z-index:3;bottom:-10%}
+.bokeh{position:absolute;inset:0;z-index:4;pointer-events:none;transform:translate3d(calc(var(--mx,0)*50px),calc(var(--mp,0)*-120px),0)}
+.bokeh i{position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(255,190,110,.5),transparent 70%);filter:blur(6px)}
+.m-tx{position:absolute;z-index:5;left:max(6vw,20px);top:50%;transform:translateY(-50%);width:min(560px,52vw)}
+.m-tx h2{margin-bottom:12px}
+.m-tx .lead{font-size:20px;text-shadow:0 2px 14px #000}
+.caps{position:relative;min-height:150px;margin-top:30px}
+.cap{position:absolute;inset:0}
+.cap h3{text-shadow:0 3px 20px #000}
+.cap p{font-size:20px;text-shadow:0 2px 14px #000}
+.cap.c1{opacity:calc(1 - var(--s2,0)*2);transform:translateY(calc(var(--s2,0)*-20px))}.cap.c2{opacity:calc(var(--s2,0)*2 - 1);transform:translateY(calc((1 - var(--s2,0))*20px))}
+.m-bar{position:absolute;left:50%;bottom:28px;z-index:5;transform:translateX(-50%);display:flex;gap:12px;align-items:center;font:17px var(--t)}
+.m-bar i{width:110px;height:2px;background:rgba(255,177,92,.25)}.m-bar i b{display:block;height:100%;width:calc(var(--mp,0)*100%);background:var(--ambar)}
+@media (max-width:820px){.m-sombra{background:linear-gradient(rgba(6,3,2,.9) 20%,rgba(6,3,2,.3) 60%,rgba(6,3,2,.7))}.m-tx{width:auto;right:20px;top:90px;transform:none}.m-bal{height:62vh;right:-14vw}.m-tx h2{font-size:56px}.lejos{left:58%}}
+</style>
+<section id="mundo" aria-labelledby="muT">
+ <div class="pin" id="mPin">
+  <div class="esc e1"><img class="bgm" src="bg-callejon.jpg" alt="Callejón de Mérida de noche, con muros de cal, tejas y neblina"><div class="lejos" aria-hidden="true"><img src="chepe.png" alt=""><i></i></div></div>
+  <div class="esc e2"><img class="bgm" src="bg-cenote-luna.jpg" alt="Vista desde el fondo del cenote hacia la luna llena y un círculo de selva"></div>
+  <div class="m-rojo" aria-hidden="true"></div><div class="m-sombra" aria-hidden="true"></div>
+  <div class="m-bal"><img src="balaam.webp" alt="Balaam de pie en la escena"></div>
+  <div class="fog m-fog" aria-hidden="true"></div>
+  <div class="bokeh" id="bokeh" aria-hidden="true"></div>
+  <div class="m-tx">
+   <p class="eye">El mundo</p><h2 id="muT">Mérida, 1820</h2>
+   <p class="lead">Muros de cal, albarradas de piedra y cenotes secos entre la maleza. De noche, la bruma y el polen flotan bajo la luna.</p>
+   <div class="caps"><div class="cap c1"><h3>El callejón</h3><p>Muros de cal y neblina: aquí empieza la leyenda. Al fondo ya brilla la primera antorcha.</p></div><div class="cap c2"><h3>El cenote</h3><p>Desde el fondo, una luna llena y un círculo de selva. Aquí termina la noche.</p></div></div>
+  </div>
+  <div class="m-bar" aria-hidden="true"><span>I</span><i><b></b></i><span>II</span></div>
+ </div>
+</section>
+
+<!-- ============ PÓSTER ============ -->
+<style>
+#poster{position:relative;padding:150px 0;background:radial-gradient(ellipse 45% 40% at 70% 55%,rgba(255,140,60,.16),transparent),var(--noche)}
+#poster .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:60px;align-items:center}
+.cuadro{position:relative;aspect-ratio:1728/2304;max-height:86vh;justify-self:center;width:100%;max-width:560px;transform:perspective(1200px) rotateY(var(--ry,0deg)) rotateX(var(--rx2,0deg));transition:transform .3s;transform-style:preserve-3d}
+.cuadro .img,.cuadro .vac{position:absolute;inset:0;border-radius:4px;overflow:hidden;box-shadow:0 40px 80px rgba(0,0,0,.7),0 0 0 1px rgba(255,177,92,.4)}
+.cuadro .img img{width:100%;height:100%;object-fit:cover}
+.cuadro .brillo{position:absolute;inset:0;border-radius:4px;background:radial-gradient(circle at var(--gx,50%) var(--gy,30%),rgba(255,230,190,.25),transparent 45%);mix-blend-mode:screen;pointer-events:none}
+.vac{background:linear-gradient(rgba(6,3,2,.1),rgba(6,3,2,.85)),url(balaam-sombra.jpg) 50% center/cover;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;text-align:center;padding:30px}
+.vac img{position:absolute;bottom:-4%;left:50%;height:92%;width:auto;max-width:none;translate:-50% 0;filter:brightness(.11) sepia(1) drop-shadow(0 0 1px rgba(255,200,150,.6))}
+.vac .t{position:relative;font-size:46px}.vac p{position:relative;font-size:16px;opacity:.8}
+#poster .lista{margin-top:20px;display:grid;gap:10px;padding:0;list-style:none}
+#poster .lista li::before{content:"✦ ";color:var(--ambar)}
+@media (max-width:820px){#poster .wrap{grid-template-columns:1fr}.cuadro{max-width:340px}}
+</style>
+<section id="poster" aria-labelledby="poT">
+ <div class="tear top" data-c="#120a07" aria-hidden="true"></div>
+ <div class="wrap">
+  <div>
+   <p class="eye">Póster promocional</p>
+   <h2 id="poT">La pose hero</h2>
+   <p style="font-size:21px;max-width:520px;margin-top:14px">Balaam frente a su propia leyenda: de un lado el chivo tímido, del otro la sombra que el pueblo teme. Pasa el cursor sobre el póster para inclinarlo.</p>
+   <ul class="lista"><li>Formato vertical</li><li>Pose hero renderizada en Blender</li><li>Las dos caras de Balaam: el chivo amable y la leyenda</li><li>Tipografía IM Fell English SC</li></ul>
+  </div>
+  <!-- PÓSTER: copia la imagen a  y escribe su nombre aquí, por ejemplo data-src="poster.jpg" -->
+  <div class="cuadro" id="cuadro" data-src="poster.jpg">
+   <div class="vac" id="posterVac"><p class="t">Póster</p><p>Muy pronto</p></div>
+   <div class="brillo" aria-hidden="true"></div>
+  </div>
+ </div>
+</section>
+
+<!-- ============ PITCH BIBLE ============ -->
+<style>
+#pitch{position:relative;padding:140px 0 120px;background:#1a100a;overflow-x:clip}
+#pitch .cab{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:20px 40px;margin-bottom:34px}
+#pitch .cab p{font-size:21px;margin-top:12px;max-width:560px}
+.visor{position:relative}
+.hojas{display:flex;gap:28px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:10px max(5vw,20px) 30px;scroll-padding:0 max(5vw,20px)}
+.hojas::-webkit-scrollbar{display:none}
+.hoja{margin:0;flex:none;width:min(78vw,1000px);scroll-snap-align:center;transition:transform .5s,opacity .5s;opacity:.45;transform:scale(.92)}
+.hoja.on{opacity:1;transform:none}
+.hoja img{width:100%;aspect-ratio:5/3;object-fit:cover;border-radius:4px;box-shadow:0 30px 70px rgba(0,0,0,.65),0 0 0 1px rgba(255,177,92,.3)}
+.hoja figcaption{font:19px var(--t);margin-top:14px;text-align:center;opacity:.8}
+.flechas{display:flex;gap:14px;align-items:center;justify-content:center;margin-top:6px}
+.flechas button{width:52px;height:52px;border-radius:50%;border:1px solid rgba(255,177,92,.6);background:rgba(18,10,7,.7);color:var(--crema);font:24px var(--t);cursor:pointer;transition:background .2s}
+.flechas button:hover{background:var(--rojo)}
+.flechas span{font:19px var(--t);min-width:70px;text-align:center}
+@media (max-width:700px){.hoja{width:86vw}}
+</style>
+<section id="pitch" aria-labelledby="piT">
+ <div class="wrap">
+  <div class="cab">
+   <div><p class="eye">Pitch bible</p><h2 id="piT">El universo completo</h2><p>Logline, sinopsis, fichas de personaje, mundo, estilo visual y potencial de la IP. Hojéalo aquí mismo.</p></div>
+   <a class="btn" id="pitchBtn" data-href="pitch-bible.pdf" href="#pitch" aria-disabled="true">Descargar PDF</a>
+  </div>
+ </div>
+ <div class="visor">
+  <div class="hojas" id="hojas" tabindex="0" aria-label="Páginas del pitch bible; usa las flechas para cambiar de página"><figure class="hoja"><img src="pagina-01.webp" alt="Pitch bible, página 1: Portada" loading="eager"><figcaption>1 · Portada</figcaption></figure><figure class="hoja"><img src="pagina-02.webp" alt="Pitch bible, página 2: Ficha técnica" loading="eager"><figcaption>2 · Ficha técnica</figcaption></figure><figure class="hoja"><img src="pagina-03.webp" alt="Pitch bible, página 3: Logline" loading="lazy"><figcaption>3 · Logline</figcaption></figure><figure class="hoja"><img src="pagina-04.webp" alt="Pitch bible, página 4: Sinopsis" loading="lazy"><figcaption>4 · Sinopsis</figcaption></figure><figure class="hoja"><img src="pagina-05.webp" alt="Pitch bible, página 5: Ficha de Balaam" loading="lazy"><figcaption>5 · Ficha de Balaam</figcaption></figure><figure class="hoja"><img src="pagina-06.webp" alt="Pitch bible, página 6: Personalidad y origen" loading="lazy"><figcaption>6 · Personalidad y origen</figcaption></figure><figure class="hoja"><img src="pagina-07.webp" alt="Pitch bible, página 7: Diseño y anatomía" loading="lazy"><figcaption>7 · Diseño y anatomía</figcaption></figure><figure class="hoja"><img src="pagina-08.webp" alt="Pitch bible, página 8: Paal" loading="lazy"><figcaption>8 · Paal</figcaption></figure><figure class="hoja"><img src="pagina-09.webp" alt="Pitch bible, página 9: Escenario y estilo visual" loading="lazy"><figcaption>9 · Escenario y estilo visual</figcaption></figure><figure class="hoja"><img src="pagina-10.webp" alt="Pitch bible, página 10: Potencial de la IP" loading="lazy"><figcaption>10 · Potencial de la IP</figcaption></figure><figure class="hoja"><img src="pagina-11.webp" alt="Pitch bible, página 11: Póster promocional" loading="lazy"><figcaption>11 · Póster promocional</figcaption></figure><figure class="hoja"><img src="pagina-12.webp" alt="Pitch bible, página 12: Créditos y uso de IA" loading="lazy"><figcaption>12 · Créditos y uso de IA</figcaption></figure></div>
+  <div class="flechas"><button type="button" id="hPrev" aria-label="Página anterior">‹</button><span id="hNum" aria-live="polite">1 / 12</span><button type="button" id="hNext" aria-label="Página siguiente">›</button></div>
+ </div>
+</section>
+
+<!-- ============ PROCESO ============ -->
+<style>
+#proceso{position:relative;height:300vh;background:radial-gradient(ellipse 45% 30% at 20% 50%,rgba(150,80,25,.18),transparent),var(--noche)}
+#proceso .pin{position:sticky;top:0;height:100vh;overflow:hidden;display:flex;flex-direction:column;justify-content:center}
+#proceso .cab{padding:0 max(6vw,20px);margin-bottom:30px}
+.pista{display:flex;gap:7vw;padding:0 max(6vw,20px);align-items:center;width:max-content;transform:translate3d(var(--gx,0px),0,0)}
+.foto{margin:0;flex:none;width:min(40vw,560px);transform:rotate(var(--r,0deg)) translateY(var(--y,0px))}
+.foto .marco{background:#f1e4c8;padding:12px 12px 14px;box-shadow:0 26px 50px rgba(0,0,0,.6);position:relative;transition:transform .4s}
+.foto:hover .marco{transform:scale(1.04) rotate(calc(var(--r,0deg)*-1))}
+.foto .marco::before{content:"";position:absolute;top:-14px;left:50%;width:110px;height:30px;margin-left:-55px;background:rgba(232,214,174,.55);transform:rotate(-3deg);box-shadow:0 2px 4px rgba(0,0,0,.2)}
+.foto img{width:100%;height:min(42vh,380px);object-fit:cover;background:#1a0f09}
+.foto img.c{object-fit:contain;background:#a8a8a8}
+.foto figcaption{font:20px var(--t);margin-top:14px;text-align:center}
+.foto figcaption small{display:block;font:15px var(--x);opacity:.7}
+@media (max-width:820px){#proceso{height:auto;padding:110px 0}#proceso .pin{position:relative;height:auto}.pista{width:auto;overflow-x:auto;scroll-snap-type:x mandatory;transform:none;gap:30px;padding-bottom:30px}.foto{width:72vw;scroll-snap-align:center;transform:rotate(var(--r,0deg))}}
+</style>
+<section id="proceso" aria-labelledby="prT">
+ <div class="tear top" data-c="#120a07" aria-hidden="true"></div>
+ <div class="pin" id="gPin">
+  <div class="cab"><p class="eye">Proceso</p><h2 id="prT" style="font-size:clamp(40px,6vw,88px)">Del boceto al render</h2></div>
+  <div class="pista" id="pista" tabindex="0" aria-label="Galería del proceso, desplázate para ver más">
+   <figure class="foto" style="--r:-2.5deg"><div class="marco"><img class="c" src="turnaround.jpg" alt="Turnaround de Balaam: vista de frente, tres cuartos, perfil y espalda, con su paleta de color"></div><figcaption>Turnaround<small>Vistas y paleta de color</small></figcaption></figure>
+   <figure class="foto" style="--r:2deg;--y:40px"><div class="marco"><img class="c" src="expresiones.jpg" alt="Hoja de expresiones de Balaam: nervioso, desconfiado, sorprendido y molesto, con dos poses de cuerpo completo"></div><figcaption>Expresiones<small>Tímido, nervioso, curioso</small></figcaption></figure>
+   <figure class="foto" style="--r:-1.5deg;--y:-20px"><div class="marco"><img class="c" src="concept-art.jpg" alt="Concept art de Balaam con su morral rojo, paletas de color y viñetas de escenas nocturnas"></div><figcaption>Concept art<small>Personaje, morral y escenas</small></figcaption></figure>
+   <figure class="foto" style="--r:3deg;--y:30px"><div class="marco"><img class="c" src="thumbnail-1.jpg" alt="Bocetos de exploración de la silueta de Balaam, de la versión original a una más caricaturesca"></div><figcaption>Exploración de silueta<small>De realista a cartoon</small></figcaption></figure>
+   <figure class="foto" style="--r:-2deg"><div class="marco"><img class="c" src="thumbnail-2.jpg" alt="Bocetos de poses dinámicas de Balaam caminando, saltando y bailando"></div><figcaption>Poses<small>Extremidades flexibles</small></figcaption></figure>
+   <figure class="foto" style="--r:2deg;--y:-30px"><div class="marco"><img src="balaam-luz.jpg" alt="Render 3D de Balaam en el cenote, con ojos llorosos"></div><figcaption>Render final<small>Modelado y render en Blender</small></figcaption></figure>
+  </div>
+ </div>
+</section>
+
+<!-- ============ CRÉDITOS ============ -->
+<style>
+footer{position:relative;background:var(--negro);padding:140px 0 90px}
+footer::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 50% 40% at 50% 40%,rgba(255,140,60,.1),transparent);pointer-events:none}
+.cred{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 60px;margin-top:30px}
+.cred div{padding:14px 0;border-bottom:1px solid rgba(255,177,92,.2)}
+.cred dt{font:18px var(--t);opacity:.7}
+.cred dd{margin:2px 0 0;font-size:19px}
+.ia{margin-top:80px;padding-top:40px;border-top:2px solid rgba(255,177,92,.35);max-width:900px}
+.ia h3{margin-bottom:16px}
+.ia ul{padding-left:22px;display:grid;gap:10px}
+.fin{margin-top:70px;text-align:center;font:clamp(28px,3vw,40px) var(--t)}
+.fin small{display:block;font:16px var(--x);opacity:.6;margin-top:10px}
+@media (max-width:700px){.cred{grid-template-columns:1fr}}
+</style>
+<footer id="creditos" aria-labelledby="crT">
+ <div class="tear top" data-c="#060302" aria-hidden="true"></div>
+ <div class="wrap">
+  <p class="eye">Créditos</p>
+  <h2 id="crT" style="font-size:clamp(44px,6vw,80px)">Quién dio vida a la leyenda</h2>
+  <dl class="cred">
+   <div><dt>Autoría y dirección general</dt><dd>Fátima Gisell Castellanos Flores</dd></div>
+   <div><dt>Materia y actividad</dt><dd>Animación 3D III · 06. Portafolio promocional del personaje</dd></div>
+   <div><dt>Docente</dt><dd>Dr. César Octavio Guerra Guerrero</dd></div>
+   <div><dt>Universidad</dt><dd>Universidad Autónoma del Carmen</dd></div>
+   <div><dt>Concepto original, guion, dirección de arte y diseño de personaje</dt><dd>Fátima Gisell Castellanos Flores</dd></div>
+   <div><dt>Modelado 3D, texturizado, rigging, iluminación, animación y montaje</dt><dd>Fátima Gisell Castellanos Flores</dd></div>
+   <div><dt>Software</dt><dd>Blender y Adobe Premiere Pro</dd></div>
+   <div><dt>Tipografías</dt><dd>IM Fell English SC y Alice, de Google Fonts, con licencia SIL Open Font License</dd></div>
+  </dl>
+  <section class="ia" aria-labelledby="iaT">
+   <h3 id="iaT">Declaración de uso de inteligencia artificial</h3>
+   <ul>
+    <li><b>Google Gemini:</b> generación de los fondos 2D atmosféricos a partir de mi concept art, de las siluetas de Paal y Don Chepe a partir de mis diseños, y apoyo en la estructuración narrativa.</li>
+    <li><b>ElevenLabs:</b> voces ambientales de la turba en el tráiler.</li>
+    <li><b>Claude (Anthropic):</b> asistente de codificación para la maquetación y el código de este sitio web, bajo mi dirección.</li>
+    <li>El concepto, la historia, el diseño de Balaam, el modelado 3D, el texturizado, el rigging, la animación y la edición del tráiler son de mi autoría.</li>
+   </ul>
+  </section>
+  <p class="fin">Ninguna leyenda nace siendo monstruo.<small>Balaam, el ¡Guay Chivo! · 2026</small></p>
+ </div>
+</footer>
+
+<script>
+{
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
+const cl=(v,a,b)=>Math.min(Math.max(v,a),b),sm=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x)};
+
+/* entrada */
+const intro=$('#intro');
+function enter(){if(intro.classList.contains('out'))return;intro.classList.add('out');$$('#h1 span').forEach(e=>{e.style.animation='none';void e.offsetWidth;e.style.animation=''})}
+$('#enSil').addEventListener('click',enter);$('#enSil').focus();setTimeout(enter,RM?600:2600);
+const h1=$('#h1');h1.innerHTML=h1.textContent.split(' ').map((w,i)=>'<span style="animation-delay:'+(.3+i*.18)+'s">'+w+'</span>').join(' ');
+
+/* tráiler, póster y pitch bible: se activan al escribir su archivo o enlace */
+const pan=$('#pantalla'),vsrc=pan.dataset.video,yt=pan.dataset.youtube;
+const enClaude=/claude/.test(location.hostname);
+if(yt&&enClaude){pan.innerHTML='<a class="play" href="https://youtu.be/'+encodeURIComponent(yt)+'" target="_blank" rel="noopener" style="text-decoration:none;background:linear-gradient(rgba(6,3,2,.25),rgba(6,3,2,.7)),url(balaam-sombra.jpg) center/cover"><b></b>Ver el tráiler en YouTube</a>'}
+else if(yt){pan.innerHTML='<iframe style="width:100%;height:100%;border:0" src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(yt)+'?rel=0" title="Tráiler de Balaam, el ¡Guay Chivo!" allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>'}
+else if(vsrc){pan.innerHTML='<video preload="metadata" playsinline poster="'+pan.dataset.poster+'"><source src="'+vsrc+'" type="video/mp4"></video><button class="play" type="button"><b></b>Ver tráiler</button>';
+ const v=pan.querySelector('video'),pb=pan.querySelector('.play');pb.addEventListener('click',()=>{v.controls=true;v.play();pb.remove()})}
+const cu=$('#cuadro');if(cu.dataset.src){$('#posterVac').outerHTML='<div class="img"><img src="'+cu.dataset.src+'" alt="Póster promocional de Balaam, el ¡Guay Chivo!"></div>'}
+const pbn=$('#pitchBtn');if(pbn.dataset.href&&!/claude/.test(location.hostname)){pbn.href=pbn.dataset.href;pbn.removeAttribute('aria-disabled');pbn.target='_blank';pbn.rel='noopener'}else pbn.remove();
+/* visor del pitch bible */
+const hojas=$('#hojas'),hs=[...hojas.children],hNum=$('#hNum');let hi=0;
+const hio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&e.intersectionRatio>.6){hs.forEach(h=>h.classList.remove('on'));e.target.classList.add('on');hi=hs.indexOf(e.target);hNum.textContent=(hi+1)+' / '+hs.length}}),{root:hojas,threshold:[.6]});hs.forEach(h=>hio.observe(h));hs[0].classList.add('on');
+const go=i=>{i=Math.max(0,Math.min(hs.length-1,i));hojas.scrollTo({left:hs[i].offsetLeft-(hojas.clientWidth-hs[i].offsetWidth)/2,behavior:RM?'auto':'smooth'})};
+$('#hPrev').addEventListener('click',()=>go(hi-1));$('#hNext').addEventListener('click',()=>go(hi+1));
+hojas.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();go(hi+1)}if(e.key==='ArrowLeft'){e.preventDefault();go(hi-1)}});
+
+/* bordes rasgados */
+$$('.tear').forEach((el,n)=>{let seed=n*97+13;const rnd=()=>{seed=(seed*9301+49297)%233280;return seed/233280};
+ const pts=[];let x=0;while(x<1440){pts.push([x,14+rnd()*34]);x+=14+rnd()*46}pts.push([1440,14+rnd()*34]);
+ const d=pts.map(p=>p[0]+','+p[1].toFixed(1)).join(' L');
+ const rim=pts.map(p=>p[0]+','+(p[1]-4-rnd()*5).toFixed(1)).join(' L');
+ el.innerHTML='<svg viewBox="0 0 1440 66" preserveAspectRatio="none"><path d="M0,67 L'+rim+' L1440,67 Z" fill="#ead9b4" opacity=".8"/><path d="M0,67 L'+d+' L1440,67 Z" fill="'+el.dataset.c+'"/></svg>'});
+
+/* rumores y siluetas */
+$$('.nota-p,.sil').forEach(b=>b.addEventListener('click',()=>b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true')));
+
+/* texto que se enciende */
+const lee=$('#lee');lee.innerHTML=lee.textContent.trim().split(/\s+/).map(w=>'<span>'+w+'</span>').join(' ');const ws=lee.querySelectorAll('span');
+function count(el){const to=+el.dataset.to;if(RM){el.textContent=to;return}let t0;const f=t=>{t0??=t;const k=Math.min((t-t0)/1500,1);el.textContent=Math.round(to*(1-(1-k)**3));if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+const cio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){count(e.target);cio.unobserve(e.target)}}),{threshold:.6});$$('.cnt').forEach(c=>{c.textContent='0';cio.observe(c)});
+
+/* bokeh del mundo */
+const bk=$('#bokeh');for(let i=0;i<14;i++){const s=20+Math.random()*90;bk.insertAdjacentHTML('beforeend','<i style="left:'+(Math.random()*100)+'%;top:'+(Math.random()*120)+'%;width:'+s+'px;height:'+s+'px;opacity:'+(.25+Math.random()*.5)+'"></i>')}
+
+/* puntero suavizado */
+let tx=0,ty=0,mx=0,my=0,px=innerWidth/2,py=innerHeight*.35,lx=px,ly=py,active=false,lastMove=0;
+addEventListener('pointermove',e=>{tx=e.clientX/innerWidth*2-1;ty=e.clientY/innerHeight*2-1;px=e.clientX;py=e.clientY;active=true;lastMove=performance.now()},{passive:true});
+addEventListener('pointerdown',e=>{px=e.clientX;py=e.clientY;active=true;lastMove=performance.now()},{passive:true});
+
+/* elementos */
+const hero=$('#portada'),esc2=$('#esc2'),luzH=esc2.querySelector('.luz'),halo=$('#halo'),hint=$('#hint');
+const balS=$('#personajes'),balP=$('#balPin'),esc3=$('#esc3');
+const actS=$('#actos'),actP=$('#actPin'),actos=$$('.acto'),pasos=$$('.pasos span');
+const mS=$('#mundo'),mP=$('#mPin'),gS=$('#proceso'),gP=$('#gPin'),pista=$('#pista'),tbg=$('#tbg'),trS=$('#trailer'),pantalla=$('#pantalla');
+const nav=$('#nav'),prog=$('#prog'),links=$$('nav ul a'),secs=[...links].map(a=>$(a.getAttribute('href')));
+const sombras=$('#sombras'),cuadro=$('#cuadro');
+const prg=el=>{const r=el.getBoundingClientRect();return cl(-r.top/(r.height-innerHeight),0,1)};
+const vis=el=>{const r=el.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight};
+let lastY=0;
+
+
+function frame(t){
+ mx+=(tx-mx)*.07;my+=(ty-my)*.07;
+ const H=document.documentElement,sc=H.scrollTop,max=H.scrollHeight-innerHeight;
+ prog.style.transform='scaleX('+(max>0?sc/max:0)+')';
+ nav.classList.toggle('hide',sc>lastY&&sc>innerHeight*.8);lastY=sc;
+ let cur=0;secs.forEach((s,i)=>{if(s&&s.getBoundingClientRect().top<innerHeight*.45)cur=i});links.forEach((a,i)=>a.classList.toggle('on',i===cur&&sc>innerHeight*.5));
+
+ /* portada */
+ if(vis(hero)){
+  hero.style.setProperty('--mx',mx.toFixed(3));hero.style.setProperty('--my',my.toFixed(3));hero.style.setProperty('--sy',Math.min(sc,innerHeight));
+  const idle=!active||t-lastMove>3500,hr=hero.getBoundingClientRect();
+  const gx=idle?innerWidth*(.5+Math.cos(t/1600)*.16):px,gy=idle?innerHeight*(.38+Math.sin(t/2000)*.12):py;
+  lx+=(gx-lx)*.12;ly+=(gy-ly)*.12;
+  const eb=esc2.getBoundingClientRect(),r=Math.max(innerWidth,innerHeight)*.16;
+  luzH.style.setProperty('--lx',(lx-eb.left)+'px');luzH.style.setProperty('--ly',(ly-eb.top)+'px');luzH.style.setProperty('--r',r+'px');
+  halo.style.transform='translate('+lx+'px,'+(ly-hr.top)+'px)';
+  if(!idle)hint.style.opacity=0;
+ }
+ /* tráiler */
+ if(vis(trS)){const r=trS.getBoundingClientRect(),k=cl((innerHeight-r.top)/(r.height+innerHeight),0,1);tbg.style.setProperty('--ty',((k-.5)*-140)+'px');tbg.style.setProperty('--ts',(1.05+k*.12).toFixed(3));
+  const pr=pantalla.getBoundingClientRect(),c=cl(1-Math.abs((pr.top+pr.height/2)-innerHeight/2)/(innerHeight*.7),0,1);pantalla.style.setProperty('--rx',((1-c)*14).toFixed(2)+'deg');pantalla.style.setProperty('--vs',(.9+c*.1).toFixed(3))}
+ /* texto */
+ const lr=lee.getBoundingClientRect(),lp=cl((innerHeight*.85-lr.top)/(lr.height+innerHeight*.3),0,1);ws.forEach((w,i)=>w.classList.toggle('on',RM||i/ws.length<lp));
+ /* actos */
+ if(vis(actS)){const p=prg(actS);actP.style.setProperty('--mx',mx.toFixed(3));
+  const vs=[...actos].map((a,i)=>i===0?1:sm(i/3-.08,i/3+.08,p));actos.forEach((a,i)=>{const k=cl(p*3-i+.5,0,1),o=cl((vs[i]-(vs[i+1]||0))*1.6-.3,0,1);a.style.setProperty('--v',vs[i].toFixed(3));a.style.setProperty('--k',k.toFixed(3));a.style.setProperty('--o',o.toFixed(3))});
+  const idx=Math.min(2,Math.floor(p*3+.0001));pasos.forEach((s,i)=>s.classList.toggle('on',i===idx))}
+ /* balaam */
+ if(vis(balS)){const p=sm(.08,.8,prg(balS)),q=sm(.4,.6,prg(balS));balP.style.setProperty('--p',p.toFixed(3));balP.style.setProperty('--q',q.toFixed(3));balP.style.setProperty('--mx',mx.toFixed(3));
+  const b=esc3.getBoundingClientRect();esc3.style.setProperty('--r',(Math.hypot(b.width,b.height)*.75*p)+'px')}
+ if(vis(sombras))sombras.style.setProperty('--mx',mx.toFixed(3));
+ /* mundo */
+ if(vis(mS)){const p=prg(mS);mP.style.setProperty('--mp',p.toFixed(3));mP.style.setProperty('--s2',sm(.38,.66,p).toFixed(3));mP.style.setProperty('--mx',mx.toFixed(3));mP.style.setProperty('--my',my.toFixed(3))}
+ /* póster */
+ if(vis(cuadro)){const r=cuadro.getBoundingClientRect(),inside=px>r.left&&px<r.right&&py>r.top&&py<r.bottom;
+  cuadro.style.setProperty('--ry',(inside?((px-r.left)/r.width-.5)*16:mx*4).toFixed(2)+'deg');cuadro.style.setProperty('--rx2',(inside?-((py-r.top)/r.height-.5)*12:0).toFixed(2)+'deg');
+  cuadro.style.setProperty('--gx',(inside?(px-r.left)/r.width*100:50)+'%');cuadro.style.setProperty('--gy',(inside?(py-r.top)/r.height*100:30)+'%')}
+ /* proceso */
+ if(innerWidth>820&&vis(gS)){const p=prg(gS),w=pista.scrollWidth-innerWidth;pista.style.setProperty('--gx',(-p*w)+'px')}
+ if(!RM)requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+if(RM){addEventListener('scroll',()=>requestAnimationFrame(frame),{passive:true});addEventListener('pointermove',()=>requestAnimationFrame(frame),{passive:true})}
+
+/* brasas */
+const cv=$('#fx');if(!RM){const cx=cv.getContext('2d'),P=[];const rs=()=>{cv.width=innerWidth;cv.height=innerHeight};rs();addEventListener('resize',rs);
+ for(let i=0;i<40;i++)P.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:.8+Math.random()*2,vx:(Math.random()-.5)*.25,vy:-.12-Math.random()*.35,ph:Math.random()*6.28,sp:.01+Math.random()*.02});
+ const d=()=>{cx.clearRect(0,0,cv.width,cv.height);P.forEach(q=>{q.x+=q.vx+Math.sin(q.ph)*.25;q.y+=q.vy;q.ph+=q.sp;if(q.y<-10){q.y=cv.height+10;q.x=Math.random()*cv.width}
+  const a=.2+.6*Math.abs(Math.sin(q.ph));cx.beginPath();cx.fillStyle='rgba(255,170,90,'+a+')';cx.shadowColor='rgba(255,140,60,.9)';cx.shadowBlur=12;cx.arc(q.x,q.y,q.r,0,6.28);cx.fill()});requestAnimationFrame(d)};d()}
+}
+</script>
+</body>
+</html>
